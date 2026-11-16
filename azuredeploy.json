@@ -58,7 +58,7 @@
         "TAXIIUsername": {
             "type": "string",
             "metadata": {
-                "description": "TAXII server username issued by SOCRadar, e.g. radar_330, not the bare company ID"
+                "description": "TAXII server username issued by SOCRadar, e.g. radar_<company id>, not the bare company ID"
             }
         },
         "TAXIIPassword": {
