@@ -135,8 +135,11 @@ If the deployment fails at `triggerFirstRun`, the message says which step: an un
 package URL, a download that is not a readable zip, a package that never reached the container
 the app reloads from, or an app that indexed no function within the poll window. The script
 retries the settings read until its role assignment is effective, retries the upload up to
-six times, and restarts the app once the package is staged -- writing the pointer alone was
-measured not to make the host reload it. If the deployment fails, the diagnostic container
+six times, and waits up to two minutes for the platform to reload the staged package by itself.
+It restarts the app only when no function was indexed by then, because writing the pointer does
+not always make the host reload it; an app that has already started is never restarted, which
+would cut the first import short. It then looks for the first import's checkpoint and wakes a
+sleeping host with a request. If the deployment fails, the diagnostic container
 and its storage account stay in the resource group for 26 hours -- the documented ceiling --
 so the log can still be read the next morning; delete them once you are done. A successful
 deployment leaves neither behind.
