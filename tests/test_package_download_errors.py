@@ -9,16 +9,10 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = Path(__file__).resolve().parents[1]
-BASE = "39a886b5932be5b06bbaaf90b8b3267cf7c490b5"
 template = json.loads((REPO / "azuredeploy.json").read_text())
 resource = next(r for r in template["resources"]
                 if "triggerFirstRun" in r.get("name", ""))
 script = resource["properties"]["scriptContent"]
-base_template = json.loads(subprocess.check_output(
-    ["git", "show", f"{BASE}:azuredeploy.json"], cwd=REPO, text=True))
-base_resource = next(r for r in base_template["resources"]
-                     if "triggerFirstRun" in r.get("name", ""))
-base_script = base_resource["properties"]["scriptContent"]
 
 
 def segment(source, pattern):
@@ -32,18 +26,12 @@ PREFLIGHT_PATTERN = (
     r'code=\$\(curl -sS -o /dev/null -w .*?\); '
     r'\[ "\$code" = 200 \] \|\| \{.*?exit 1; \}'
 )
-BASELINE_PATTERN = (
-    r'code=\$\(curl -s -o /dev/null -w .*?\); '
-    r'\[ "\$code" = 200 \] \|\| \{.*?exit 1; \}'
-)
 DOWNLOAD_PATTERN = (
     r'curl -sSL -o /tmp/package\.zip "\$PACKAGE_URL"; '
     r'python3 -c .*?; echo "package downloaded: .*?"'
 )
 preflight = segment(script, PREFLIGHT_PATTERN)
-baseline_preflight = segment(base_script, BASELINE_PATTERN)
 download = segment(script, DOWNLOAD_PATTERN)
-baseline_download = segment(base_script, DOWNLOAD_PATTERN)
 
 
 class NotFound(BaseHTTPRequestHandler):
@@ -82,21 +70,6 @@ urls = {
 }
 
 try:
-    check(preflight.replace("curl -sS -o", "curl -s -o", 1) == baseline_preflight,
-          "the in-memory reverted command differs from base commit")
-    for name in urls:
-        old = run(baseline_preflight, urls[name])
-        if name == "DNS":
-            check(old.returncode == 6 and not old.stderr,
-                  f"baseline DNS: rc={old.returncode}, stderr={old.stderr!r}")
-        elif name == "closed-port":
-            check(old.returncode == 7 and not old.stderr,
-                  f"baseline port: rc={old.returncode}, stderr={old.stderr!r}")
-        else:
-            check(old.returncode != 0 and "HTTP 404" in old.stderr,
-                  f"baseline HTTP: rc={old.returncode}, stderr={old.stderr!r}")
-        print(f"preflight before {name}: rc={old.returncode}; stdout={old.stdout.strip()!r}; stderr={old.stderr.strip()!r}")
-
     for name, url in urls.items():
         result = run(preflight, url)
         if name == "DNS":
@@ -108,17 +81,16 @@ try:
         else:
             check(result.returncode != 0 and "HTTP 404" in result.stderr,
                   f"preflight HTTP: rc={result.returncode}, stderr={result.stderr!r}")
-        print(f"preflight after {name}: rc={result.returncode}; stdout={result.stdout.strip()!r}; stderr={result.stderr.strip()!r}")
+        print(f"preflight {name}: rc={result.returncode}; stdout={result.stdout.strip()!r}; stderr={result.stderr.strip()!r}")
 
-    for stage, command in (("before", baseline_download), ("after", download)):
-        for name, url in urls.items():
-            path = f"/tmp/taxii-package-error-test-{os.getpid()}-{stage}.zip"
-            result = run(command, url, path)
-            expected = {"DNS": "Could not resolve host", "closed-port": "Failed to connect",
-                        "HTTP-404": "not a readable zip"}[name]
-            check(result.returncode != 0 and expected in result.stderr,
-                  f"download {stage} {name}: rc={result.returncode}, stderr={result.stderr!r}")
-            print(f"download {stage} {name}: rc={result.returncode}; stdout={result.stdout.strip()!r}; stderr={result.stderr.strip()!r}")
+    for name, url in urls.items():
+        path = f"/tmp/taxii-package-error-test-{os.getpid()}.zip"
+        result = run(download, url, path)
+        expected = {"DNS": "Could not resolve host", "closed-port": "Failed to connect",
+                    "HTTP-404": "not a readable zip"}[name]
+        check(result.returncode != 0 and expected in result.stderr,
+              f"download {name}: rc={result.returncode}, stderr={result.stderr!r}")
+        print(f"download {name}: rc={result.returncode}; stdout={result.stdout.strip()!r}; stderr={result.stderr.strip()!r}")
 
     mutant = preflight.replace("curl -sS -o", "curl -s -o", 1)
     failures = []
