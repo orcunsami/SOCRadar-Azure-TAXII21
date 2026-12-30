@@ -66,6 +66,7 @@ check("placeholder" not in text.lower().replace("placeholders no longer", ""),
       "a placeholder credential would be rejected by the deployment")
 check(not re.search(r"TAXIIPassword=", text.replace('"TAXIIPassword"', "")), "the password is on the az command line")
 check('--parameters @"${PARAM_FILE:-$CRED_FILE}"' in text, "credentials must come from the parameter file")
+check(not re.search(r"curl -s ", text), "curl -s without -S hides why a request failed")
 check("umask 077" in text and text.index("umask 077") < text.index("CRED_FILE=$(mktemp)"), "the parameter file must be created 0600")
 check('PARAM_FILE="$DEAD_FILE" deploy "$RG_K" path-k' in text, "path K must deploy with the rejected password")
 check('rm -f "$CRED_FILE" "$DEAD_FILE"' in text, "the credential files are left behind")

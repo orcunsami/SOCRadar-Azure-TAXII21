@@ -99,7 +99,7 @@ trigger_function() {
     key=$(master_key)
     [ -z "$key" ] && { echo "ERROR: Could not get master key"; return 1; }
     printf 'x-functions-key: %s\n' "$key" > "$HDRFILE"
-    curl -s --max-time 60 -o /dev/null -w "%{http_code}" \
+    curl -sS --max-time 60 -o /dev/null -w "%{http_code}" \
         -X POST "https://${FUNC_APP_NAME}.azurewebsites.net/admin/functions/socradar_taxii_import" \
         -H @"$HDRFILE" -H "Content-Type: application/json" -d '{}'
 }

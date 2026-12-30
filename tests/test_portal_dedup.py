@@ -454,8 +454,8 @@ for name in SCENARIOS:
     check("CANARY-MASTER-KEY" not in R[name][1] and "CANARY-MASTER-KEY" not in EXTRA[name]["curl"],
           "%s: the master key reached the output or curl's argv" % name)
 rc, out, _ = R["good_xtrace"]
-check(rc == 0 and "-H @" in EXTRA["good_xtrace"]["curl"] and "--max-time 60" in EXTRA["good_xtrace"]["curl"] and "| Checkpoint Dedup      | PASS" in out,
-      "curl did not get the key through -H @file with --max-time 60 (rc=%d): %s" % (rc, EXTRA["good_xtrace"]["curl"][:200]))
+check(rc == 0 and "-H @" in EXTRA["good_xtrace"]["curl"] and "-sS --max-time 60" in EXTRA["good_xtrace"]["curl"] and "| Checkpoint Dedup      | PASS" in out,
+      "curl did not get the key through -H @file with -sS --max-time 60 (rc=%d): %s" % (rc, EXTRA["good_xtrace"]["curl"][:200]))
 
 # The wait is built from the budget the function really has.
 script = open(SCRIPT).read()

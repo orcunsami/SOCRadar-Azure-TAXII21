@@ -162,7 +162,7 @@ survives_restart() {  # survives_restart <rg>
     az functionapp restart -g "$rg" -n "$app" -o none 2>/dev/null
     for _ in $(seq 1 12); do
         python3 -c "import time;time.sleep(15)"
-        code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$app.azurewebsites.net/")
+        code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://$app.azurewebsites.net/")
         [ "$code" = 200 ] && { echo 200; return; }
     done
     echo "${code:-no-answer}"

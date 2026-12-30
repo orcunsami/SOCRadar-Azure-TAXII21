@@ -100,6 +100,8 @@ check("rejected" in r.stderr and PASSWORD not in r.stdout + r.stderr,
 for code in ("500", "403", "000"):
     r, _, _ = run(code)
     check(r.returncode == 0 and "REACHED_NEXT_STEP" in r.stdout, "HTTP %s must not stop the deployment: %r" % (code, r.stdout))
+    check("HTTP %s, curl exit %s" % (code, "7" if code == "000" else "0") in r.stdout,
+          "HTTP %s: the message does not give curl's exit code: %r" % (code, r.stdout))
 
 for kw in (dict(user=""), dict(password=""), dict(root=""), dict(collection="")):
     r, argv, _ = run("401", **kw)

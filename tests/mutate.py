@@ -342,7 +342,7 @@ MUTATIONS = [
 ''','''''',
   "tests/test_portal_dedup.py"),
  ("harness curl without --max-time","scripts/portal_test.sh",
-  '''curl -s --max-time 60 -o /dev/null''','''curl -s -o /dev/null''',
+  '''curl -sS --max-time 60 -o /dev/null''','''curl -sS -o /dev/null''',
   "tests/test_portal_dedup.py"),
  ("workspace toggle defaults to true again","azuredeploy.json",
   '''"DeployNewWorkspace": {
@@ -370,6 +370,9 @@ MUTATIONS = [
  ("password is a plain environment value","azuredeploy.json",
   r'''"secureValue": "[parameters('TAXIIPassword')]"''',
   r'''"value": "[parameters('TAXIIPassword')]"''',
+  "tests/test_key_check.py"),
+ ("key check hides why curl failed", "azuredeploy.json",
+  r''' || keyrc=$?\n''', r''' || true\n''',
   "tests/test_key_check.py"),
  ("credential check after the package download","azuredeploy.json",
   r'''set -e\n# key check''',
